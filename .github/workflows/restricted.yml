@@ -1,0 +1,52 @@
+name: Enforce Allowed Actions
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+  push:
+    paths:
+      - '.github/workflows/**'
+
+jobs:
+  check-actions:
+    runs-on: ubuntu-latest
+    name: Check for Allowed Actions Only
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Scan for disallowed actions
+        run: |
+          echo "Scanning for disallowed GitHub Actions..."
+
+          # Define allowed actions
+          allowed_actions=("actions/checkout" "actions/upload-artifact")
+
+          # Find all used actions in workflows
+          used_actions=$(grep -rhoP 'uses:\s*\K[\w\-./@]+' .github/workflows | sort | uniq)
+
+          echo "Used actions:"
+          echo "$used_actions"
+
+          # Check each used action
+          disallowed=()
+          for action in $used_actions; do
+            allowed=false
+            for allowed_action in "${allowed_actions[@]}"; do
+              if [[ "$action" == "$allowed_action"* ]]; then
+                allowed=true
+                break
+              fi
+            done
+            if ! $allowed; then
+              disallowed+=("$action")
+            fi
+          done
+
+          if [ ${#disallowed[@]} -ne 0 ]; then
+            echo "::error::Disallowed actions found: ${disallowed[*]}"
+            exit 1
+          else
+            echo "✅ All actions are allowed."
+          fi
