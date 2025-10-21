@@ -1,0 +1,10 @@
+name: Demo Disallowed Action
+
+on: push
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Harden Runner
+        uses: actions-security-demo/harden-runner@main
